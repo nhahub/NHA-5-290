@@ -1,6 +1,6 @@
 # 🚀 Real-Time IoT Data Pipeline & Analytics System
 <p align="center">
-  <img src="docs/Real-Time loT Data Pipeline Architecture Infograph.pdf" alt="Real-Time IoT Data Pipeline Infographic" width="100%">
+  <img src="docs/Real-Time\loT\Data\Pipeline\Architecture\Infograph.pdf" alt="Real-Time IoT Data Pipeline Infographic" width="100%">
 </p>
 **Group:** DKH5_AIS5_S2 | **Repository:** `NHA-5-290`  
 **Architecture:** Hybrid / Lambda Data Pipeline (Speed Layer + Batch Layer)
