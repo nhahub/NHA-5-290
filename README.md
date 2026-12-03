@@ -5,7 +5,7 @@
 **DEPI — Data Engineering Track** | **Group:** `DKH5_AIS5_S2` | **Repository:** `NHA-5-290`  
 **Architecture:** Hybrid Lambda Data Pipeline (Speed Layer + Batch/Medallion Layer)
 
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-017CEE?style=for-the-badge&logo=apacheairflow&logoColor=white)
@@ -22,26 +22,38 @@
 
 <br>
 
-An end-to-end, production-grade Industrial IoT Data Engineering pipeline. This system simulates real-time telemetry from 5 industrial zones, streams live events through **Apache Kafka** for instant **Telegram Bot** alerting, orchestrates daily idempotent **Batch ETL** workflows using **Apache Airflow**, persists clean star-schema data into **PostgreSQL**, and visualizes both real-time and historical metrics on an interactive **Streamlit** dashboard.
+An end-to-end, **production-style** Industrial IoT Data Engineering pipeline. This system simulates real-time telemetry from 5 industrial zones, streams live events through **Apache Kafka** for instant **Telegram Bot** alerting, orchestrates daily idempotent **Batch ETL** workflows using **Apache Airflow**, persists clean star-schema data into **PostgreSQL**, and visualizes both real-time and historical metrics on an interactive **Streamlit** dashboard.
 
 ---
 
 ## 📋 Table of Contents
-1. [System Architecture](#-system-architecture)
-2. [Key Engineering Features](#-key-engineering-features)
-3. [Project Directory Structure](#-project-directory-structure)
-4. [Prerequisites & System Installation](#-prerequisites--system-installation)
-5. [Step-by-Step Project Setup](#-step-by-step-project-setup)
-6. [How to Run the Pipeline (Execution Order)](#-how-to-run-the-pipeline-execution-order)
-7. [Orchestration with Apache Airflow](#-orchestration-with-apache-airflow)
-8. [Running Automated Unit Tests](#-running-automated-unit-tests)
-9. [Troubleshooting Common Issues](#-troubleshooting-common-issues)
-10. [Future Improvements](#-future-improvements)
-11. [Team & Role Distribution](#-team--role-distribution)
+1. [System Architecture](#system-architecture)
+2. [Data Model (Star Schema)](#data-model)
+3. [Dashboard & System Preview](#dashboard-preview)
+4. [Key Engineering Features](#key-engineering-features)
+5. [Project Directory Structure](#project-directory-structure)
+6. [Prerequisites & System Installation](#prerequisites)
+7. [Step-by-Step Project Setup](#project-setup)
+8. [How to Run the Pipeline (Execution Order)](#execution-order)
+9. [Orchestration with Apache Airflow](#airflow-orchestration)
+10. [Running Automated Unit Tests](#unit-tests)
+11. [Troubleshooting Common Issues](#troubleshooting)
+12. [Known Limitations](#known-limitations)
+13. [Future Improvements](#future-improvements)
+14. [Team & Role Distribution](#team-distribution)
 
 ---
 
+<a id="system-architecture"></a>
 ## 🏗️ System Architecture
+
+The pipeline follows a **Hybrid Lambda Architecture** combined with **Medallion** principles:
+- **Speed Layer:** `iot_simulator.py` → `Apache Kafka` → `alert_service.py` → `Telegram Bot` & `fact_iot_alerts`
+- **Batch & Medallion Layer:** `Daily CSVs (Bronze)` → `batch_etl.py (Apache Airflow)` → `fact_sensor_readings (Silver)` & `agg_hourly_metrics (Gold)`
+- **Serving Layer:** `PostgreSQL (iot_db)` → `Streamlit & Plotly Dashboard`
+
+<details>
+<summary>📐 Click to expand ASCII Architecture Diagram</summary>
 
 ```text
                        ┌────────────────────────────────────┐
@@ -80,13 +92,52 @@ An end-to-end, production-grade Industrial IoT Data Engineering pipeline. This s
                                  └──────────────────────────────┘
 ```
 
+</details>
+
 ---
 
+<a id="data-model"></a>
+## 🗄️ Data Model (PostgreSQL Star Schema)
+
+The warehouse (`iot_db`) is modeled as a Star Schema centered on `dim_sensors`, with `rejected_readings` intentionally isolated without Foreign Keys so corrupted payloads never break the Batch ETL pipeline.
+
+<p align="center">
+  <img src="docs/sql_schema.jpg" alt="PostgreSQL Star Schema ER Diagram" width="90%">
+</p>
+
+---
+
+<a id="dashboard-preview"></a>
+## 📸 Dashboard & System Preview
+
+### Live Telemetry & Sensor Heartbeats (Speed Layer — Tab 1)
+<p align="center">
+  <img src="docs/dashboard1.jpg" alt="Live KPIs and Sensor Heartbeats" width="95%">
+</p>
+
+### Anomaly Distribution & Real-Time Incident Log (`fact_iot_alerts`)
+<p align="center">
+  <img src="docs/dashboard3.jpg" alt="Outliers, Alerts Breakdown and Incident Log" width="95%">
+</p>
+
+### Historical Warehouse Analytics (Batch Layer — Tab 2)
+<p align="center">
+  <img src="docs/historical_dashboard.jpg" alt="Batch Layer Historical Analytics" width="95%">
+</p>
+
+### Real-Time Telegram Bot Alerts (Breaches & Offline Heartbeat)
+<p align="center">
+  <img src="docs/telegram_alerts.jpg" alt="Real-Time Telegram Bot Alerts" width="45%">
+</p>
+
+---
+
+<a id="key-engineering-features"></a>
 ## ✨ Key Engineering Features
 
 1. **Zone-Specific Profiles (`dim_sensors`):** Each industrial sensor operates under realistic physical thresholds (e.g., `Cold_Storage_A` requires `-2°C` to `8°C`, while `Factory_Floor_1` tolerates up to `40°C`).
 2. **Full Telemetry Utilization:** Captures temperature, humidity, stateful gradual battery drain (`battery_pct`), and sensor heartbeats (`timestamp_utc`) to detect both environmental breaches and offline devices.
-3. **Race-Condition Free Daily Partitioning:** The simulator writes to daily logs (`raw_sensor_logs_YYYY-MM-DD.csv`) with automatic header initialization, allowing the ETL to safely archive closed days.
+3. **Safe Daily Partitioning:** The simulator writes to daily logs (`raw_sensor_logs_YYYY-MM-DD.csv`) with automatic header initialization, allowing the ETL to safely archive closed days.
 4. **Idempotent & Upsert Batch ETL:**
    - Fact loads use `ON CONFLICT (reading_id) DO NOTHING` to prevent duplicate failures on re-runs.
    - Hourly aggregations use `ON CONFLICT (sensor_id, record_hour) DO UPDATE` (Upsert) to preserve primary/foreign key constraints.
@@ -95,6 +146,7 @@ An end-to-end, production-grade Industrial IoT Data Engineering pipeline. This s
 
 ---
 
+<a id="project-directory-structure"></a>
 ## 📂 Project Directory Structure
 
 ```text
@@ -108,11 +160,15 @@ iot_pipeline/
 ├── iot_simulator.py        # Dual-write IoT data generator (Kafka + Daily CSV)
 ├── docs/
 │   ├── iot_pipeline_infographic.png  # Project architecture overview slide
-│   └── iot_pipeline_infographic.pdf  # High-resolution vector infographic
+│   ├── iot_pipeline_infographic.pdf  # High-resolution vector infographic
+│   ├── sql_schema.jpg                # PostgreSQL Star Schema ER diagram
+│   ├── dashboard1.jpg                # Live telemetry & heartbeats screenshot
+│   ├── dashboard3.jpg                # Outliers & incident log screenshot
+│   ├── historical_dashboard.jpg      # Historical batch analytics screenshot
+│   └── telegram_alerts.jpg           # Real-time Telegram alerts screenshot
 ├── data/                   # Active daily CSV logs generated by the simulator (Bronze)
 ├── archive/                # Processed CSV logs archived by the Batch ETL
-├── dags/
-│   └── iot_etl_dag.py      # Apache Airflow DAG for daily ETL orchestration
+├── dags/                   # Apache Airflow DAG (iot_etl_dag.py)
 ├── etl/
 │   └── batch_etl.py        # Idempotent Batch ETL & Data Quality script
 ├── streaming/
@@ -125,6 +181,7 @@ iot_pipeline/
 
 ---
 
+<a id="prerequisites"></a>
 ## 🛠️ Prerequisites & System Installation
 
 Before setting up the Python project, ensure **Python 3.11+**, **Apache Kafka**, and **PostgreSQL** are installed and running on your machine.
@@ -149,6 +206,7 @@ sudo service postgresql start
 
 ---
 
+<a id="project-setup"></a>
 ## ⚙️ Step-by-Step Project Setup
 
 ### Step 1: Clone the Repository
@@ -174,7 +232,7 @@ python3 -m pip install -r requirements.txt
 
 ### Step 4: Create the PostgreSQL Database & Tables
 ```bash
-# Create the database
+# Create a fresh database (if re-initializing, drop old tables/DB first)
 createdb iot_db
 
 # Execute the schema script to create tables, indexes, and seed dim_sensors
@@ -203,39 +261,46 @@ KAFKA_TOPIC=iot_sensor_data
 
 ---
 
+<a id="execution-order"></a>
 ## 🚀 How to Run the Pipeline (Execution Order)
 
 To run the complete end-to-end system locally, open **4 Terminal windows** inside `~/projects/iot_pipeline` with your virtual environment activated (`source venv/bin/activate`):
 
-### Terminal 1: Start the IoT Data Simulator (Milestone 1)
+### Terminal 1: Start the IoT Data Simulator
 Generates sensor readings every 5 seconds, sends JSON events to Kafka, and appends rows to today's CSV file (`data/raw_sensor_logs_YYYY-MM-DD.csv`).
 ```bash
 python3 iot_simulator.py
 ```
 
-### Terminal 2: Start the Real-Time Alert Service (Milestone 3)
+### Terminal 2: Start the Real-Time Alert Service
 Listens to the Kafka topic in real time, checks readings against zone thresholds in `dim_sensors`, logs breaches into `fact_iot_alerts`, and sends instant Telegram notifications.
 ```bash
 python3 streaming/alert_service.py
 ```
 
-### Terminal 3: Run the Batch ETL Pipeline (Milestone 2)
+### Terminal 3: Run the Batch ETL Pipeline
 Cleans today's CSV file, logs any corrupted records to `rejected_readings`, performs idempotent inserts into `fact_sensor_readings`, and upserts hourly metrics into `agg_hourly_metrics`.
 ```bash
 python3 etl/batch_etl.py
 ```
 *(You can also pass a specific date: `python3 etl/batch_etl.py --date 2026-11-04 --archive`)*
 
-### Terminal 4: Launch the Live & Historical Dashboard (Milestone 4)
+Verify data loaded into PostgreSQL:
+```bash
+psql -d iot_db -c "SELECT COUNT(*) FROM fact_sensor_readings;"
+```
+
+### Terminal 4: Launch the Live & Historical Dashboard
 Opens the interactive Streamlit web application in your browser at `http://localhost:8501`.
 ```bash
 streamlit run dashboard/app.py
 ```
-- **Tab 1 (Live Speed Layer):** Auto-refreshes every 3 seconds without blocking the UI, showing live KPIs, per-sensor online/offline heartbeat status, battery drain progress bars, zone charts, and real-time PostgreSQL alerts.
-- **Tab 2 (Batch Layer):** Displays historical hourly aggregations from `agg_hourly_metrics`, temperature status distributions (`Normal`, `Warning`, `Critical`), and the `rejected_readings` Data Quality audit table.
+- **Tab 1 (Live Speed Layer):** Auto-refreshes every 3 seconds without blocking the UI, showing live KPIs, per-sensor online/offline heartbeat status, battery drain progress bars, temperature spread & outliers, and the real-time `fact_iot_alerts` incident log.
+- **Tab 2 (Batch Layer):** Displays historical hourly aggregations from `agg_hourly_metrics` (Hourly Average Temperature Heatmap by Zone & Hourly Anomalies Count per Zone), warehouse summaries, and the `rejected_readings` Data Quality audit table.
 
 ---
 
+<a id="airflow-orchestration"></a>
 ## ⏱️ Orchestration with Apache Airflow
 
 To automate the Batch ETL pipeline on a daily schedule using **Apache Airflow 3**:
@@ -261,6 +326,7 @@ To automate the Batch ETL pipeline on a daily schedule using **Apache Airflow 3*
 
 ---
 
+<a id="unit-tests"></a>
 ## 🧪 Running Automated Unit Tests
 
 The repository includes a `pytest` suite (`tests/test_pipeline.py`) that verifies the rule engine (`Normal`, `Warning`, `Critical`, and humidity anomalies), daily file path partitioning, sensor profile bounds, and Data Quality filtering.
@@ -272,6 +338,7 @@ Expected output: **`8 passed`** in green.
 
 ---
 
+<a id="troubleshooting"></a>
 ## 🔧 Troubleshooting Common Issues
 
 | Issue | Resolution |
@@ -283,6 +350,16 @@ Expected output: **`8 passed`** in green.
 
 ---
 
+<a id="known-limitations"></a>
+## ⚠️ Known Limitations
+
+- **Single-Node Local Deployment:** Runs locally with a single Kafka broker, PostgreSQL instance, and `airflow standalone` without Docker orchestration.
+- **Dual-Write Ingestion:** `iot_simulator.py` writes directly to both Kafka and local CSV files; in a distributed production environment, a dedicated Kafka Sink Consumer should populate the Bronze layer to guarantee consistency.
+- **Random Sensor Selection vs. 60s Offline Check:** Because the simulator picks a random sensor every 5 seconds, a sensor may occasionally not be selected for over 60 seconds, triggering a false-positive `SENSOR_OFFLINE` alert.
+
+---
+
+<a id="future-improvements"></a>
 ## 🔮 Future Improvements
 
 - **Object Storage Bronze Layer:** Migrate local CSV storage to S3-compatible **MinIO** (or AWS S3) using a dedicated Kafka Sink Consumer to eliminate dual-write risks and decouple storage from compute.
@@ -291,6 +368,7 @@ Expected output: **`8 passed`** in green.
 
 ---
 
+<a id="team-distribution"></a>
 ## 👥 Team & Role Distribution
 
 | Member | Role | Key Responsibilities |
