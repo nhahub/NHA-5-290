@@ -392,9 +392,9 @@ Expected output: **`8 passed`** in green.
 
 | Member | Role | Key Responsibilities |
 | :--- | :--- | :--- |
-| **El-Sayed Abdallah** | Team Leader & Data Engineer | System Architecture, Kafka Streaming, Batch ETL, Airflow DAG & Integration |
-| **Member 2** | Data Engineer | *Add responsibilities* |
-| **Member 3** | Data Engineer | *Add responsibilities* |
+| **Elsayed Abdalla Elsayed Koweidah** | Team Leader & Data Engineer 
+| **Omar Attia Farag Elmahdy** | Data Engineer 
+| **Mohammed Ahmed Mustafa Hassanein** | Data Engineer
 
 ---
 
