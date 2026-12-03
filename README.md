@@ -14,7 +14,7 @@
 
 <br>
 
-<img src="docs/iot_pipeline_infographic.png" alt="Real-Time IoT Data Pipeline Infographic" width="100%">
+<img src="docs/Real-Time-IoT-Data-Pipeline-Architecture-Infograph.png" alt="Real-Time IoT Data Pipeline Infographic" width="100%">
 
 <sub>📄 Prefer high-resolution vector format? <a href="docs/iot_pipeline_infographic.pdf">Download the Architecture Infographic (PDF)</a></sub>
 
