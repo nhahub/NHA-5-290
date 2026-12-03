@@ -27,6 +27,7 @@ An end-to-end, **production-style** Industrial IoT Data Engineering pipeline. Th
 ---
 
 ## 📋 Table of Contents
+
 1. [System Architecture](#system-architecture)
 2. [Data Model (Star Schema)](#data-model)
 3. [Dashboard & System Preview](#dashboard-preview)
@@ -41,19 +42,22 @@ An end-to-end, **production-style** Industrial IoT Data Engineering pipeline. Th
 12. [Known Limitations](#known-limitations)
 13. [Future Improvements](#future-improvements)
 14. [Team & Role Distribution](#team-distribution)
+15. [License](#license)
 
 ---
 
 <a id="system-architecture"></a>
+
 ## 🏗️ System Architecture
 
 The pipeline follows a **Hybrid Lambda Architecture** combined with **Medallion** principles:
+
 - **Speed Layer:** `iot_simulator.py` → `Apache Kafka` → `alert_service.py` → `Telegram Bot` & `fact_iot_alerts`
 - **Batch & Medallion Layer:** `Daily CSVs (Bronze)` → `batch_etl.py (Apache Airflow)` → `fact_sensor_readings (Silver)` & `agg_hourly_metrics (Gold)`
 - **Serving Layer:** `PostgreSQL (iot_db)` → `Streamlit & Plotly Dashboard`
 
 <details>
-<summary>📐 Click to expand ASCII Architecture Diagram</summary>
+<summary><b>📐 Click to expand ASCII Architecture Diagram</b></summary>
 
 ```text
                        ┌────────────────────────────────────┐
@@ -97,42 +101,41 @@ The pipeline follows a **Hybrid Lambda Architecture** combined with **Medallion*
 ---
 
 <a id="data-model"></a>
+
 ## 🗄️ Data Model (PostgreSQL Star Schema)
 
 The warehouse (`iot_db`) is modeled as a Star Schema centered on `dim_sensors`, with `rejected_readings` intentionally isolated without Foreign Keys so corrupted payloads never break the Batch ETL pipeline.
 
-<p align="center">
-  <img src="docs/sql_schema.png" alt="PostgreSQL Star Schema ER Diagram" width="90%">
-</p>
+<div align="center">
+  <a href="docs/sql_schema.png"><img src="docs/sql_schema.png" alt="PostgreSQL Star Schema ER Diagram" width="90%"></a>
+</div>
 
 ---
 
 <a id="dashboard-preview"></a>
+
 ## 📸 Dashboard & System Preview
 
 ### Live Telemetry & Sensor Heartbeats (Speed Layer — Tab 1)
-<p align="center">
-  <img src="docs/dashboard1.png" alt="Live KPIs and Sensor Heartbeats" width="95%">
-</p>
+
+<a href="docs/dashboard1.png"><img src="docs/dashboard1.png" alt="Live KPIs and Sensor Heartbeats" width="100%"></a>
 
 ### Anomaly Distribution & Real-Time Incident Log (`fact_iot_alerts`)
-<p align="center">
-  <img src="docs/dashboard3.png" alt="Outliers, Alerts Breakdown and Incident Log" width="95%">
-</p>
+
+<a href="docs/dashboard3.png"><img src="docs/dashboard3.png" alt="Outliers, Alerts Breakdown and Incident Log" width="100%"></a>
 
 ### Historical Warehouse Analytics (Batch Layer — Tab 2)
-<p align="center">
-  <img src="docs/historical_dashboard.png" alt="Batch Layer Historical Analytics" width="95%">
-</p>
+
+<a href="docs/historical_dashboard.png"><img src="docs/historical_dashboard.png" alt="Batch Layer Historical Analytics" width="100%"></a>
 
 ### Real-Time Telegram Bot Alerts (Breaches & Offline Heartbeat)
-<p align="center">
-  <img src="docs/telegram_alerts.png" alt="Real-Time Telegram Bot Alerts" width="45%">
-</p>
+
+<a href="docs/telegram_alerts.png"><img src="docs/telegram_alerts.png" alt="Real-Time Telegram Bot Alerts" width="100%"></a>
 
 ---
 
 <a id="key-engineering-features"></a>
+
 ## ✨ Key Engineering Features
 
 1. **Zone-Specific Profiles (`dim_sensors`):** Each industrial sensor operates under realistic physical thresholds (e.g., `Cold_Storage_A` requires `-2°C` to `8°C`, while `Factory_Floor_1` tolerates up to `40°C`).
@@ -147,28 +150,31 @@ The warehouse (`iot_db`) is modeled as a Star Schema centered on `dim_sensors`, 
 ---
 
 <a id="project-directory-structure"></a>
+
 ## 📂 Project Directory Structure
 
 ```text
 iot_pipeline/
 ├── .env                    # Environment variables (Tokens, DB URLs - Git ignored)
 ├── .gitignore              # Prevents committing secrets, cache, and raw CSV data
+├── LICENSE                 # MIT License
 ├── README.md               # Complete setup and operational documentation
 ├── requirements.txt        # Python package dependencies
 ├── config.py               # Centralized configuration, sensor profiles & rule engine
 ├── schema.sql              # PostgreSQL DDL (Star Schema, Indexes, Audit tables)
 ├── iot_simulator.py        # Dual-write IoT data generator (Kafka + Daily CSV)
 ├── docs/
-│   ├── iot_pipeline_infographic.png  # Project architecture overview slide
-│   ├── iot_pipeline_infographic.pdf  # High-resolution vector infographic
-│   ├── sql_schema.png                # PostgreSQL Star Schema ER diagram
-│   ├── dashboard1.png                # Live telemetry & heartbeats screenshot
-│   ├── dashboard3.png                # Outliers & incident log screenshot
-│   ├── historical_dashboard.png      # Historical batch analytics screenshot
-│   └── telegram_alerts.png           # Real-time Telegram alerts screenshot
+│   ├── Real-Time-IoT-Data-Pipeline-Architecture-Infograph.png  # Architecture infographic
+│   ├── iot_pipeline_infographic.pdf                            # High-resolution vector infographic
+│   ├── sql_schema.png                                          # PostgreSQL Star Schema ER diagram
+│   ├── dashboard1.png                                          # Live telemetry & heartbeats screenshot
+│   ├── dashboard3.png                                          # Outliers & incident log screenshot
+│   ├── historical_dashboard.png                                # Historical batch analytics screenshot
+│   └── telegram_alerts.png                                     # Real-time Telegram alerts screenshot
 ├── data/                   # Active daily CSV logs generated by the simulator (Bronze)
-├── archive/                # Processed CSV logs archived by the Batch ETL
-├── airflow/                   # Apache Airflow DAG (iot_etl_dag.py)
+├── archive/                # Processed CSV logs archived by the Batch ETL (created automatically)
+├── airflow/
+│   └── iot_etl_dag.py      # Apache Airflow DAG for daily ETL orchestration
 ├── etl/
 │   └── batch_etl.py        # Idempotent Batch ETL & Data Quality script
 ├── streaming/
@@ -182,6 +188,7 @@ iot_pipeline/
 ---
 
 <a id="prerequisites"></a>
+
 ## 🛠️ Prerequisites & System Installation
 
 Before setting up the Python project, ensure **Python 3.11+**, **Apache Kafka**, and **PostgreSQL** are installed and running on your machine.
@@ -207,6 +214,7 @@ sudo service postgresql start
 ---
 
 <a id="project-setup"></a>
+
 ## ⚙️ Step-by-Step Project Setup
 
 ### Step 1: Clone the Repository
@@ -214,7 +222,7 @@ Place the project in a standard directory (avoid `Desktop` on macOS so Airflow b
 ```bash
 mkdir -p ~/projects
 cd ~/projects
-git clone https://github.com/<your-username>/NHA-5-290.git iot_pipeline
+git clone https://github.com/nhahub/NHA-5-290.git iot_pipeline
 cd iot_pipeline
 ```
 
@@ -259,9 +267,12 @@ KAFKA_TOPIC=iot_sensor_data
 > 2. Open a chat with your newly created bot and click **Start**.
 > 3. Message `@userinfobot` on Telegram to get your numeric `TELEGRAM_CHAT_ID`.
 
+> **🔒 Security:** `.env` is listed in `.gitignore`. Never commit real tokens. If a token is ever exposed, revoke it with `/revoke` in `@BotFather` and generate a new one.
+
 ---
 
 <a id="execution-order"></a>
+
 ## 🚀 How to Run the Pipeline (Execution Order)
 
 To run the complete end-to-end system locally, open **4 Terminal windows** inside `~/projects/iot_pipeline` with your virtual environment activated (`source venv/bin/activate`):
@@ -301,6 +312,7 @@ streamlit run dashboard/app.py
 ---
 
 <a id="airflow-orchestration"></a>
+
 ## ⏱️ Orchestration with Apache Airflow
 
 To automate the Batch ETL pipeline on a daily schedule using **Apache Airflow 3**:
@@ -309,11 +321,11 @@ To automate the Batch ETL pipeline on a daily schedule using **Apache Airflow 3*
    ```bash
    export AIRFLOW_HOME=~/airflow
    mkdir -p ~/airflow/dags
-   cp dags/iot_etl_dag.py ~/airflow/dags/
+   cp airflow/iot_etl_dag.py ~/airflow/dags/
    ```
    *(Make sure `PROJECT_ROOT` inside `~/airflow/dags/iot_etl_dag.py` matches your local project path.)*
 
-2. **Start Airflow Standalone Server:**
+2. **Start Airflow Standalone Server** (from the same activated virtual environment, so the DAG's ETL task can import the project's dependencies):
    ```bash
    airflow standalone
    ```
@@ -327,6 +339,7 @@ To automate the Batch ETL pipeline on a daily schedule using **Apache Airflow 3*
 ---
 
 <a id="unit-tests"></a>
+
 ## 🧪 Running Automated Unit Tests
 
 The repository includes a `pytest` suite (`tests/test_pipeline.py`) that verifies the rule engine (`Normal`, `Warning`, `Critical`, and humidity anomalies), daily file path partitioning, sensor profile bounds, and Data Quality filtering.
@@ -339,6 +352,7 @@ Expected output: **`8 passed`** in green.
 ---
 
 <a id="troubleshooting"></a>
+
 ## 🔧 Troubleshooting Common Issues
 
 | Issue | Resolution |
@@ -351,6 +365,7 @@ Expected output: **`8 passed`** in green.
 ---
 
 <a id="known-limitations"></a>
+
 ## ⚠️ Known Limitations
 
 - **Single-Node Local Deployment:** Runs locally with a single Kafka broker, PostgreSQL instance, and `airflow standalone` without Docker orchestration.
@@ -360,6 +375,7 @@ Expected output: **`8 passed`** in green.
 ---
 
 <a id="future-improvements"></a>
+
 ## 🔮 Future Improvements
 
 - **Object Storage Bronze Layer:** Migrate local CSV storage to S3-compatible **MinIO** (or AWS S3) using a dedicated Kafka Sink Consumer to eliminate dual-write risks and decouple storage from compute.
@@ -369,10 +385,21 @@ Expected output: **`8 passed`** in green.
 ---
 
 <a id="team-distribution"></a>
+
 ## 👥 Team & Role Distribution
+
+<!-- TODO before submission: replace "Member 2" / "Member 3" with the real names and responsibilities. -->
 
 | Member | Role | Key Responsibilities |
 | :--- | :--- | :--- |
 | **El-Sayed Abdallah** | Team Leader & Data Engineer | System Architecture, Kafka Streaming, Batch ETL, Airflow DAG & Integration |
 | **Member 2** | Data Engineer | *Add responsibilities* |
 | **Member 3** | Data Engineer | *Add responsibilities* |
+
+---
+
+<a id="license"></a>
+
+## 📄 License
+
+This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
