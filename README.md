@@ -390,8 +390,8 @@ Expected output: **`8 passed`** in green.
 
 <!-- TODO before submission: replace "Member 2" / "Member 3" with the real names and responsibilities. -->
 
-| Member | Role | Key Responsibilities |
-| :--- | :--- | :--- |
+| Member | Role 
+| :--- | :--- |
 | **Elsayed Abdalla Elsayed Koweidah** | Team Leader & Data Engineer 
 | **Omar Attia Farag Elmahdy** | Data Engineer 
 | **Mohammed Ahmed Mustafa Hassanein** | Data Engineer
